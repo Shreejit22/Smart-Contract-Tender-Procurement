@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tender File Verification | Smart Contract Procurement</title>
+<style>
+  :root { --navy:#0B1F3A; --blue:#1565C0; --sky:#64B5F6; --pale:#EAF2FB; --muted:#5B6B7D; --line:#D6DFEA; --green:#1B7F3B; --red:#B00020; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:#F4F7FB; color:#1A2B3C; }
+  header { background: var(--navy); color:#fff; padding:22px 40px; }
+  header .label { font-size:12px; letter-spacing:2px; color:var(--sky); font-weight:600; }
+  header h1 { margin:6px 0 0; font-size:24px; font-weight:600; }
+  main { max-width:880px; margin:32px auto; padding:0 20px; }
+  .intro { color:var(--muted); font-size:15px; margin-bottom:24px; line-height:1.6; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 4px 16px rgba(11,31,58,.06); padding:26px 28px; margin-bottom:22px; }
+  .step { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+  .num { width:34px; height:34px; border-radius:50%; background:var(--blue); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .step h2 { margin:0; font-size:18px; color:var(--navy); font-weight:600; }
+  .upload { border:2px dashed #B8C8DC; border-radius:10px; padding:18px; background:var(--pale); }
+  input[type=file] { font-size:14px; }
+  .output { margin-top:16px; }
+  .label-sm { font-size:12px; letter-spacing:1px; color:var(--muted); font-weight:600; text-transform:uppercase; margin-bottom:6px; }
+  .hash { font-family: Consolas, "Courier New", monospace; font-size:13px; background:#F7F9FC; border:1px solid var(--line); border-radius:8px; padding:12px; word-break:break-all; color:var(--navy); min-height:44px; }
+  input[type=text] { width:100%; padding:12px 14px; font-family: Consolas, "Courier New", monospace; font-size:14px; border:1px solid #B8C8DC; border-radius:8px; color:var(--navy); }
+  input[type=text]:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(21,101,192,.15); }
+  button { background:var(--blue); color:#fff; border:0; padding:12px 26px; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; margin-top:14px; }
+  button:hover { background:var(--navy); }
+  .result { margin-top:20px; padding:16px 18px; border-radius:10px; font-size:15px; display:none; }
+  .result.valid { display:block; background:#E8F5EC; border:1px solid #A9D8B6; color:var(--green); }
+  .result.invalid { display:block; background:#FDECEF; border:1px solid #F1B5C1; color:var(--red); }
+  .result strong { font-size:16px; }
+  .note { font-size:13px; color:var(--muted); margin-top:10px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:20px 0 36px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="label">SMART CONTRACT PROCUREMENT SYSTEM</div>
+  <h1>Tender and Bid File Verification</h1>
+</header>
+
+<main>
+  <p class="intro">Verify that a tender or bid document has not been changed since it was recorded on the blockchain. The file is never uploaded anywhere. Its SHA-256 fingerprint is calculated in your browser.</p>
+
+  <section class="card">
+    <div class="step"><div class="num">1</div><h2>Select the document</h2></div>
+    <div class="upload">
+      <input type="file" id="file" aria-label="Select document">
+    </div>
+    <div class="output">
+      <div class="label-sm">SHA-256 fingerprint</div>
+      <div class="hash" id="hash">No file selected</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="step"><div class="num">2</div><h2>Compare with the recorded hash</h2></div>
+    <div class="label-sm">Recorded hash from the blockchain</div>
+    <input type="text" id="recorded" placeholder="Paste the 64-character hash (0x prefix optional)">
+    <button id="check">Verify document</button>
+    <div class="result" id="result"></div>
+    <p class="note">A match means the document is identical to the version recorded at submission. A mismatch means the document has been changed.</p>
+  </section>
+</main>
+
+<footer>For demonstration purposes. Verification runs entirely in your browser.</footer>
+
+<script>
+let currentHash = '';
+
+async function sha256Hex(buffer) {
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+document.getElementById('file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById('hash').textContent = 'Calculating...';
+  currentHash = await sha256Hex(await file.arrayBuffer());
+  document.getElementById('hash').textContent = currentHash;
+  document.getElementById('result').className = 'result';
+});
+
+document.getElementById('check').addEventListener('click', () => {
+  const recorded = document.getElementById('recorded').value.trim().toLowerCase().replace(/^0x/, '');
+  const out = document.getElementById('result');
+  if (!currentHash) {
+    out.className = 'result invalid';
+    out.innerHTML = 'Please select a document first.';
+    return;
+  }
+  if (currentHash === recorded) {
+    out.className = 'result valid';
+    out.innerHTML = '<strong>VALID</strong><br>The document matches the hash recorded on the blockchain.';
+  } else {
+    out.className = 'result invalid';
+    out.innerHTML = '<strong>INVALID</strong><br>The document does not match the recorded hash. It may have been modified.';
+  }
+});
+</script>
+</body>
+</html>
